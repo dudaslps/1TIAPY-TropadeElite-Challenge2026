@@ -1,0 +1,31 @@
+COLAR_NO_SEU_PROJETO / main.cpp
+===============================
+
+Este arquivo e o plano B para gravar a placa.
+
+E o MESMO firmware 3.1 da pasta ../src/esp32_sompo.ino, so convertido de .ino
+para .cpp. Serve para colar dentro de um projeto PlatformIO que ja compila na
+sua maquina -- o esp32_SOMPO_fisico, por exemplo -- sem precisar abrir pasta
+nova nem brigar com configuracao.
+
+COMO USAR
+    1. abra o seu projeto que ja funciona no VS Code
+    2. abra o src/main.cpp dele
+    3. apague tudo e cole o conteudo deste main.cpp
+    4. confira que o platformio.ini do seu projeto tem as 7 bibliotecas da
+       lista lib_deps (copie de ../platformio.ini se faltar alguma; a do
+       MPU6050 e a mais nova e sem ela nao compila)
+    5. Upload
+
+POR QUE .cpp E NAO .ino
+    Em arquivo .ino o PlatformIO gera sozinho, antes de compilar, a lista de
+    prototipos das funcoes. Em .cpp ele nao gera. Entao este arquivo ja traz
+    esse bloco de prototipos pronto, logo antes do setup(). Fora isso os dois
+    arquivos sao identicos.
+
+CUIDADO
+    Nao deixe o .ino e o .cpp dentro da mesma pasta src/. O compilador acha
+    duas vezes o mesmo setup() e reclama de simbolo duplicado.
+
+Esta pasta nao atrapalha a compilacao de ../: o PlatformIO so olha para dentro
+de src/, e este arquivo esta fora dela de proposito.

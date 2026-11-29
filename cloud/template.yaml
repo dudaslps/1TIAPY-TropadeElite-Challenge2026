@@ -1,0 +1,254 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  SOMPO Challenge - Tropa de Elite
+  Ingestao IoT (ESP32) -> DynamoDB -> RDS, API do dashboard, modelo de ML
+  e login com Cognito. Sobe tudo com: sam build && sam deploy --guided
+
+Parameters:
+  IngestApiKey:
+    Type: String
+    NoEcho: true
+    Default: troque-esta-chave
+    Description: Chave compartilhada com o ESP32 (header x-api-key)
+  DbHost:
+    Type: String
+    Default: ''
+    Description: Endpoint do RDS. Deixe VAZIO para rodar so com DynamoDB.
+  DbUser:
+    Type: String
+    Default: postgres
+  DbPassword:
+    Type: String
+    NoEcho: true
+    Default: ''
+  DbName:
+    Type: String
+    Default: sompo
+  EmailAdmin:
+    Type: String
+    Default: admin@sompo.com.br
+    Description: Primeiro usuario criado no Cognito
+
+Conditions:
+  TemRds: !Not [!Equals [!Ref DbHost, '']]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    Timeout: 20
+    MemorySize: 512
+    Environment:
+      Variables:
+        TABELA: !Ref TabelaTelemetria
+        DB_HOST: !Ref DbHost
+        DB_USER: !Ref DbUser
+        DB_PASSWORD: !Ref DbPassword
+        DB_NAME: !Ref DbName
+
+Resources:
+
+  # ------------------------------------------------------------ DynamoDB
+  # Tabela unica (single-table design):
+  #   TELEMETRIA  pk=DEV#<device>     sk=TS#<epoch>
+  #   ALERTA      pk=ALERTA#<fazenda> sk=TS#<epoch>#<i>
+  #   GSI1        gsi1pk=FAZ#<fazenda> gsi1sk=TS#<epoch>  (tudo de uma fazenda)
+  TabelaTelemetria:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${AWS::StackName}-telemetria'
+      BillingMode: PAY_PER_REQUEST        # free tier cobre folgado o desafio
+      AttributeDefinitions:
+        - {AttributeName: pk,     AttributeType: S}
+        - {AttributeName: sk,     AttributeType: S}
+        - {AttributeName: gsi1pk, AttributeType: S}
+        - {AttributeName: gsi1sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      GlobalSecondaryIndexes:
+        - IndexName: gsi1
+          KeySchema:
+            - {AttributeName: gsi1pk, KeyType: HASH}
+            - {AttributeName: gsi1sk, KeyType: RANGE}
+          Projection: {ProjectionType: ALL}
+      TimeToLiveSpecification:            # limpa sozinho depois de 30 dias
+        AttributeName: expira_em
+        Enabled: true
+
+  # ------------------------------------------------------------ Cognito
+  PoolUsuarios:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-usuarios'
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true    # sem auto-cadastro: e um sistema interno
+
+  ClienteApp:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub '${AWS::StackName}-web'
+      UserPoolId: !Ref PoolUsuarios
+      GenerateSecret: false               # obrigatorio: front no navegador
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH        # login com email+senha via fetch
+        - ALLOW_REFRESH_TOKEN_AUTH
+        - ALLOW_USER_SRP_AUTH
+      AccessTokenValidity: 8
+      IdTokenValidity: 8
+      TokenValidityUnits: {AccessToken: hours, IdToken: hours}
+
+  # ------------------------------------------------------------ HTTP API
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowHeaders: [content-type, authorization, x-api-key]
+        AllowMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+      Auth:
+        Authorizers:
+          CognitoJwt:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${PoolUsuarios}'
+              audience: [!Ref ClienteApp]
+        # /ingest fica SEM authorizer (o ESP nao faz login; usa x-api-key)
+        DefaultAuthorizer: NONE
+
+  # ------------------------------------------------------------ Lambdas
+  FuncaoIngest:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-ingest'
+      CodeUri: lambda_ingest/
+      Handler: app.handler
+      Timeout: 10
+      Environment:
+        Variables:
+          INGEST_API_KEY: !Ref IngestApiKey
+          TTL_DIAS: '30'
+          ML_FUNCTION: !Ref FuncaoMl
+          RDS_DIRETO: '0'
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref TabelaTelemetria}
+        - LambdaInvokePolicy: {FunctionName: !Ref FuncaoMl}
+      Events:
+        Ingest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /ingest
+            Method: POST
+
+  FuncaoMl:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-ml'
+      CodeUri: lambda_ml/
+      Handler: app.handler
+      Timeout: 15
+      MemorySize: 1024
+      Environment:
+        Variables:
+          MODELO_JSON: modelo_export.json
+
+  FuncaoApi:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      CodeUri: lambda_api/
+      Handler: app.handler
+      Timeout: 25
+      Environment:
+        Variables:
+          ML_FUNCTION: !Ref FuncaoMl
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref TabelaTelemetria}
+        - LambdaInvokePolicy: {FunctionName: !Ref FuncaoMl}
+      Events:
+        Protegida:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /api/{proxy+}
+            Method: ANY
+            Auth: {Authorizer: CognitoJwt}
+
+  FuncaoEtl:
+    Type: AWS::Serverless::Function
+    Condition: TemRds
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-etl'
+      CodeUri: lambda_etl/
+      Handler: app.handler
+      Timeout: 120
+      Environment:
+        Variables:
+          JANELA_MIN: '10'
+          FAZENDAS: '1,2'
+      Policies:
+        - DynamoDBReadPolicy: {TableName: !Ref TabelaTelemetria}
+      Events:
+        ACada5Min:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+            Name: !Sub '${AWS::StackName}-etl-5min'
+
+  # ------------------------------------------------------------ Site estatico
+  BucketSite:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub '${AWS::StackName}-site-${AWS::AccountId}'
+      WebsiteConfiguration:
+        IndexDocument: login.html
+        ErrorDocument: login.html
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: false
+        BlockPublicPolicy: false
+        IgnorePublicAcls: false
+        RestrictPublicBuckets: false
+      OwnershipControls:
+        Rules: [{ObjectOwnership: BucketOwnerPreferred}]
+
+  PoliticaSite:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref BucketSite
+      PolicyDocument:
+        Statement:
+          - Effect: Allow
+            Principal: '*'
+            Action: s3:GetObject
+            Resource: !Sub '${BucketSite.Arn}/*'
+
+Outputs:
+  ApiUrl:
+    Description: Base da API. /ingest para o ESP, /api/* para o dashboard.
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com'
+  UrlIngest:
+    Description: Cole no #define AWS_URL do firmware e no .env do gateway
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com/ingest'
+  UserPoolId:
+    Value: !Ref PoolUsuarios
+  ClientId:
+    Description: Cole em web/config.js
+    Value: !Ref ClienteApp
+  Regiao:
+    Value: !Ref AWS::Region
+  SiteUrl:
+    Description: URL do dashboard (login.html)
+    Value: !Sub 'http://${BucketSite}.s3-website-${AWS::Region}.amazonaws.com'
+  TabelaDynamo:
+    Value: !Ref TabelaTelemetria

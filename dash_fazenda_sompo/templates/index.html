@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Dashboard Fazenda</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='abas.css') }}">
+
+    <!-- Mapa da aba Monitoramento (faltava: por isso o mapa nao aparecia) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+    <!-- Onde a API vive e como autenticar. Trocar SO este arquivo muda o modo. -->
+    <script src="{{ url_for('static', filename='config.js') }}"></script>
+
+    <!-- Rede de seguranca: so entra em acao se a API nao responder.
+         Inerte no modo Flask (o back-end local ja tem demo proprio). -->
+    <script src="{{ url_for('static', filename='dados_demo.js') }}"></script>
+    <script src="{{ url_for('static', filename='modo_demo.js') }}"></script>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- MENU LATERAL -->
+    <aside class="sidebar">
+
+        <div class="logo">
+            <div class="logo-icon">S</div>
+
+            <div>
+                <strong>SOMPO</strong>
+                <span>SEGUROS</span>
+            </div>
+        </div>
+
+        <nav>
+
+            <a class="menu-item active">
+                <span>▦</span>
+                <div>
+                    <strong>Dashboard</strong>
+                    <small>Em tempo real</small>
+                </div>
+            </a>
+
+            <a class="menu-item">
+                <span>⌁</span>
+                <div>
+                    <strong>Monitoramento</strong>
+                    <small>Em tempo real</small>
+                </div>
+            </a>
+
+            <a class="menu-item">
+                <span>△</span>
+                <div>
+                    <strong>Sinistros</strong>
+                    <small>Ocorrências</small>
+                </div>
+            </a>
+
+            <a class="menu-item">
+                <span>♧</span>
+                <div>
+                    <strong>Tratores</strong>
+                    <small>Frota e status</small>
+                </div>
+            </a>
+
+            <a class="menu-item">
+                <span>☀</span>
+                <div>
+                    <strong>Clima</strong>
+                    <small>Condições meteorológicas</small>
+                </div>
+            </a>
+
+            <a class="menu-item">
+                <span>♧</span>
+                <div>
+                    <strong>Alertas</strong>
+                    <small>Notificações</small>
+                </div>
+            </a>
+
+            <a class="menu-item">
+                <span>◉</span>
+                <div>
+                    <strong>Previsão de Sinistros</strong>
+                    <small>IA e Análises</small>
+                </div>
+            </a>
+
+            <a class="menu-item">
+                <span>▤</span>
+                <div>
+                    <strong>Relatórios</strong>
+                    <small>Emissão e exportação</small>
+                </div>
+            </a>
+
+            <a class="menu-item">
+                <span>⌂</span>
+                <div>
+                    <strong>Fazendas</strong>
+                    <small>Cadastro de propriedades</small>
+                </div>
+            </a>
+
+            <a class="menu-item">
+                <span>⚙</span>
+                <div>
+                    <strong>Configurações</strong>
+                    <small>Preferências e regras</small>
+                </div>
+            </a>
+
+        </nav>
+
+        <div class="user-area">
+
+            <div class="avatar">JA</div>
+
+            <div>
+                <strong>Tropa de elite</strong>
+                <small>Administrador</small>
+            </div>
+
+            <span>⌄</span>
+
+        </div>
+
+        <div class="logout" onclick="sairDoSistema()">
+            ⇥ &nbsp; Sair
+        </div>
+
+    </aside>
+
+
+    <!-- CONTEÚDO -->
+
+    <main class="main">
+
+        <!-- CABEÇALHO -->
+
+        <header class="header">
+
+            <div>
+                <h1>Dashboard <span>- Monitoramento em Tempo Real</span></h1>
+
+                <p>
+                    Acompanhe em tempo real suas operações e condições da fazenda
+                </p>
+            </div>
+
+            <div class="header-controls">
+
+                <!-- preenchido por fazendas.js a partir de GET /api/fazendas.
+                     As duas opções abaixo são só o estado inicial, para a tela
+                     não piscar vazia enquanto a API responde. -->
+                <select id="fazenda" onchange="atualizarDashboard()">
+                    <option value="Fazenda Tropa de Elite">Fazenda Tropa de Elite</option>
+                    <option value="Fazenda Sompo">Fazenda Sompo</option>
+                </select>
+
+                <!-- sem value fixo: fazendas.js coloca a data de hoje ao abrir a tela -->
+                <input type="date" id="dataFiltro" onchange="atualizarDashboard()">
+
+                <select>
+                    <option>Hoje</option>
+                    <option>Ontem</option>
+                    <option>Últimos 7 dias</option>
+                </select>
+
+                <span id="seloOrigem" class="selo-origem selo-demo" title="Origem dos dados">
+                    ● dados de demonstração
+                </span>
+
+                <button class="notification">
+                    ♧
+                    <span id="badgeAlertas">3</span>
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <!-- CARDS SUPERIORES -->
+
+        <section class="cards">
+
+            <div class="card stat-card green">
+
+                <div class="stat-header">
+                    <span class="card-icon">♧</span>
+                    <small>TRATORES ATIVOS</small>
+                </div>
+
+                <div class="stat-number">
+                    <strong id="tratoresAtivos">9</strong>
+                    <span>de 11</span>
+                </div>
+
+                <small class="positive">↑ 2 desde ontem</small>
+
+                <div class="mini-chart green-chart">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
+
+            </div>
+
+
+            <div class="card stat-card yellow">
+
+                <div class="stat-header">
+                    <span class="card-icon">♨</span>
+                    <small>TEMPERATURA MÉDIA</small>
+                </div>
+
+                <div class="stat-number">
+                    <strong id="temperaturaMedia">34</strong>
+                    <span>°C</span>
+                </div>
+
+                <small>
+                    Máx: 38°C · Mín: 27°C
+                </small>
+
+                <div class="mini-chart yellow-chart">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
+
+            </div>
+
+
+            <div class="card stat-card blue">
+
+                <div class="stat-header">
+                    <span class="card-icon">💧</span>
+                    <small>UMIDADE DO SOLO</small>
+                </div>
+
+                <div class="stat-number">
+                    <strong id="umidadeSolo">38</strong>
+                    <span>%</span>
+                </div>
+
+                <small>
+                    Ideal: 40% - 60%
+                </small>
+
+                <div class="mini-chart blue-chart">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
+
+            </div>
+
+
+            <div class="card stat-card red">
+
+                <div class="stat-header">
+                    <span class="card-icon">↗</span>
+                    <small>ÁREA MONITORADA</small>
+                </div>
+
+                <div class="stat-number">
+                    <strong id="areaMonitorada">320</strong>
+                    <span>ha</span>
+                </div>
+
+                <small>
+                    de 400 ha totais
+                </small>
+
+                <div class="mini-chart red-chart">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
+
+            </div>
+
+
+            <div class="card stat-card orange">
+
+                <div class="stat-header">
+                    <span class="card-icon">⚠</span>
+                    <small>ALERTAS ATIVOS</small>
+                </div>
+
+                <div class="stat-number">
+                    <strong id="alertasAtivos">5</strong>
+                </div>
+
+                <small>Criticidade: Alta</small>
+
+                <div class="bar-chart">
+
+                    <i></i><i></i><i></i><i></i><i></i>
+                    <i></i><i></i><i></i><i></i><i></i>
+                    <i></i><i></i>
+
+                </div>
+
+            </div>
+
+
+            <div class="card stat-card green">
+
+                <div class="stat-header">
+                    <span class="card-icon">◷</span>
+                    <small>TEMPO DE RESPOSTA</small>
+                </div>
+
+                <div class="stat-number">
+                    <strong id="tempoResposta">25</strong>
+                    <span>min</span>
+                </div>
+
+                <small>Média hoje</small>
+
+                <div class="mini-chart green-chart">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- PRIMEIRA LINHA -->
+
+        <section class="grid-main">
+
+            <!-- MAPA -->
+
+            <div class="panel map-panel">
+
+                <div class="panel-title">
+
+                    <div>
+                        <h2>Mapa da Fazenda</h2>
+                        <small>Localização em Tempo Real</small>
+                    </div>
+
+                </div>
+
+                <div class="map">
+
+                    <div class="map-legend">
+
+                        <div>
+                            <span class="dot green-dot"></span>
+                            Tratores ativos
+                        </div>
+
+                        <div>
+                            <span class="dot blue-dot"></span>
+                            Rota percorrida
+                        </div>
+
+                        <div>
+                            <span class="dot red-dot"></span>
+                            Área de risco
+                        </div>
+
+                        <div>
+                            <span class="dot rain-dot"></span>
+                            Chuva prevista
+                        </div>
+
+                        <div>
+                            <span class="dot yellow-dot"></span>
+                            Talhões
+                        </div>
+
+                    </div>
+
+
+                    <!-- TALHÕES -->
+
+                    <div class="field f1"></div>
+                    <div class="field f2"></div>
+                    <div class="field f3"></div>
+                    <div class="field f4"></div>
+                    <div class="field f5"></div>
+                    <div class="field f6"></div>
+                    <div class="field f7"></div>
+                    <div class="field f8"></div>
+                    <div class="field f9"></div>
+                    <div class="field f10"></div>
+                    <div class="field f11"></div>
+                    <div class="field f12"></div>
+
+                    <!-- ÁREA DE RISCO -->
+
+                    <div class="risk-area">
+
+                        <strong>⚠</strong>
+
+                        <span>Área de risco</span>
+
+                        <small>Solo escorregadio</small>
+
+                    </div>
+
+
+                    <!-- TRATOR 1 -->
+
+                    <div class="tractor tractor-1">
+
+                        <div class="tractor-label">
+                            <strong>Trator 01</strong>
+                            <small>12 km/h</small>
+                        </div>
+
+                        <span class="tractor-dot green-dot"></span>
+
+                    </div>
+
+
+                    <!-- TRATOR 2 -->
+
+                    <div class="tractor tractor-2">
+
+                        <div class="tractor-label">
+                            <strong>Trator 02</strong>
+                            <small>0 km/h</small>
+                        </div>
+
+                        <span class="tractor-dot red-dot"></span>
+
+                    </div>
+
+
+                    <!-- TRATOR 3 -->
+
+                    <div class="tractor tractor-3">
+
+                        <div class="tractor-label">
+                            <strong>Trator 03</strong>
+                            <small>8 km/h</small>
+                        </div>
+
+                        <span class="tractor-dot green-dot"></span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- CLIMA -->
+
+            <div class="panel climate-panel">
+
+                <div class="panel-title">
+
+                    <div>
+                        <h2>Condições Climáticas</h2>
+                        <small id="nomeFazendaClima">Fazenda Tropa de elite</small>
+                    </div>
+
+                </div>
+
+                <div class="weather-main">
+
+                    <div class="sun">
+                        ☀
+                    </div>
+
+                    <div>
+                        <strong id="climaTemperatura">24°</strong>
+                        <p>Ensolarado</p>
+                        <small>Sensação: 26°C</small>
+                    </div>
+
+                </div>
+
+                <div class="weather-info">
+
+                    <div>
+                        <span>◌</span>
+                        <small>Umidade</small>
+                        <strong id="climaUmidade">60%</strong>
+                    </div>
+
+                    <div>
+                        <span>↝</span>
+                        <small>Vento</small>
+                        <strong id="climaVento">12 km/h</strong>
+                    </div>
+
+                    <div>
+                        <span>♧</span>
+                        <small>Chuva</small>
+                        <strong id="climaChuva">0 mm</strong>
+                    </div>
+
+                    <div>
+                        <span>⌁</span>
+                        <small>Pressão</small>
+                        <strong id="climaPressao">1013 hPa</strong>
+                    </div>
+
+                    <div>
+                        <span>☀</span>
+                        <small>Radiação UV</small>
+                        <strong id="climaUV">Alto</strong>
+                    </div>
+
+                </div>
+
+
+                <div class="forecast">
+
+                    <h3>Previsão para hoje</h3>
+
+                    <div id="previsao" class="forecast-items">
+                    </div>
+
+                    <a>Ver previsão completa →</a>
+
+                </div>
+
+            </div>
+
+
+            <!-- ALERTAS -->
+
+            <div class="panel alerts-panel">
+
+                <div class="panel-title">
+
+                    <div>
+                        <h2>Alertas Recentes</h2>
+                    </div>
+
+                    <a>Ver todos</a>
+
+                </div>
+
+                <div id="alertasContainer">
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- SEGUNDA LINHA -->
+
+        <section class="grid-bottom">
+
+
+            <!-- ROTA DO TRATOR -->
+
+            <div class="panel route-panel">
+
+                <div class="panel-title">
+
+                    <div>
+                        <h2>Rota do Trator - Trator 01</h2>
+                    </div>
+
+                    <span class="status">
+                        Em operação
+                    </span>
+
+                </div>
+
+
+                <div class="tractor-stats">
+
+                    <div>
+                        <small>VELOCIDADE</small>
+                        <strong>12 km/h</strong>
+                    </div>
+
+                    <div>
+                        <small>HORÁRIO</small>
+                        <strong>10:50</strong>
+                    </div>
+
+                    <div>
+                        <small>OPERADOR</small>
+                        <strong>Carlos Silva</strong>
+                    </div>
+
+                    <div>
+                        <small>COMBUSTÍVEL</small>
+                        <strong>68%</strong>
+
+                        <div class="fuel">
+                            <span></span>
+                        </div>
+                    </div>
+
+                </div>
+
+
+                <div class="route-chart">
+
+                    <svg viewBox="0 0 700 150">
+
+                        <path
+                            d="M20 110
+                               C100 70 130 70 180 80
+                               C240 95 280 100 330 90
+                               C420 75 470 95 540 65
+                               C590 45 640 35 680 20"
+                            fill="none"
+                            stroke="#38a169"
+                            stroke-width="4"
+                        />
+
+                        <circle
+                            cx="20"
+                            cy="110"
+                            r="6"
+                            fill="#38a169"
+                        />
+
+                        <circle
+                            cx="680"
+                            cy="20"
+                            r="7"
+                            fill="#e53e3e"
+                        />
+
+                    </svg>
+
+                </div>
+
+
+                <div class="route-bottom">
+
+                    <div>
+                        <small>DISTÂNCIA PERCORRIDA</small>
+                        <strong>18,6 km</strong>
+                    </div>
+
+                    <div>
+                        <small>TEMPO DE OPERAÇÃO</small>
+                        <strong>2h 45min</strong>
+                    </div>
+
+                    <div>
+                        <small>ÁREA TRABALHADA</small>
+                        <strong>24,3 ha</strong>
+                    </div>
+
+                    <div>
+                        <small>CONSUMO MÉDIO</small>
+                        <strong>12,4 L/h</strong>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- TEMPERATURA POR TALHÃO -->
+
+            <div class="panel temperature-panel">
+
+                <div class="panel-title">
+
+                    <h2>Temperatura por Talhão</h2>
+
+                    <select>
+                        <option>Temperatura</option>
+                        <option>Umidade</option>
+                    </select>
+
+                </div>
+
+                <div class="heatmap">
+
+                    <div></div><div></div><div></div><div></div><div></div>
+                    <div></div><div></div><div></div><div></div><div></div>
+                    <div></div><div></div><div></div><div></div><div></div>
+                    <div></div><div></div><div></div><div></div><div></div>
+                    <div></div><div></div><div></div><div></div><div></div>
+
+                </div>
+
+                <div class="temperature-scale">
+
+                    <span>18°C</span>
+                    <span>22°C</span>
+                    <span>26°C</span>
+                    <span>30°C</span>
+                    <span>34°C</span>
+
+                </div>
+
+            </div>
+
+
+            <!-- HISTÓRICO -->
+
+            <div class="panel history-panel">
+
+                <div class="panel-title">
+
+                    <div>
+                        <h2>Histórico de Sinistros</h2>
+                        <small>Últimos 7 dias</small>
+                    </div>
+
+                </div>
+
+                <div class="history-chart">
+
+                    <div class="bars">
+
+                        <div style="height:35%">
+                            <span>2</span>
+                        </div>
+
+                        <div style="height:50%">
+                            <span>3</span>
+                        </div>
+
+                        <div style="height:20%">
+                            <span>1</span>
+                        </div>
+
+                        <div style="height:65%">
+                            <span>4</span>
+                        </div>
+
+                        <div style="height:80%">
+                            <span>5</span>
+                        </div>
+
+                        <div style="height:50%">
+                            <span>3</span>
+                        </div>
+
+                        <div style="height:50%">
+                            <span>3</span>
+                        </div>
+
+                    </div>
+
+                    <div class="history-dates">
+
+                        <span>24/04</span>
+                        <span>25/04</span>
+                        <span>26/04</span>
+                        <span>27/04</span>
+                        <span>28/04</span>
+                        <span>29/04</span>
+                        <span>30/04</span>
+
+                    </div>
+
+                </div>
+
+                <div class="history-legend">
+                    <span></span>
+                    Sinistros
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<script src="{{ url_for('static', filename='fazendas.js') }}"></script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+<script src="{{ url_for('static', filename='abas.js') }}"></script>
+
+<script>
+    // O bloco antigo "aplicarDados()" escrevia numeros fixos por cima do que a
+    // API devolvia (o setTimeout de 50ms garantia que o valor fixo vencia).
+    // Agora quem manda e a API: static/script.js -> carregarDashboard().
+    function atualizarDashboard() {
+        if (typeof window.carregarDashboard === "function") window.carregarDashboard();
+    }
+    function sairDoSistema() {
+        try { localStorage.removeItem("sompo_token"); } catch (e) {}
+        window.location.href = (window.SOMPO && window.SOMPO.PAGINA_LOGIN) || "/login";
+    }
+</script>
+
+</body>
+</html>

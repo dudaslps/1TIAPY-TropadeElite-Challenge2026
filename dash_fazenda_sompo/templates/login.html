@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOMPO Seguros · Acesso</title>
+
+<!--
+  TELA DE LOGIN — não depende de backend Python.
+  Dois modos de autenticação, escolhidos em config.js -> MODO_AUTH:
+
+    "proprio"  (AWS Academy / Learner Lab, onde o Cognito não é liberado)
+               POST {API_BASE}/auth/login  -> Lambda sompo-auth -> JWT HS256
+
+    "cognito"  (conta AWS pessoal)
+               POST direto em cognito-idp.<regiao>.amazonaws.com (InitiateAuth)
+
+  Nos dois casos o resultado é o mesmo: um JWT no localStorage, mandado no
+  header Authorization em toda chamada à API. Trocar de modo não mexe em mais
+  nada do sistema.
+
+  Este MESMO arquivo é usado nos dois modos:
+    - servido pelo Flask em /login          (durante o desenvolvimento)
+    - hospedado no S3 como login.html       (produção, sem Python nenhum)
+  O que muda é só o config.js carregado ao lado.
+-->
+
+<!--
+  O caminho do config.js é resolvido no servidor, não no navegador:
+  no Flask o Jinja troca por /static/config.js, e o build_web.py troca por
+  config.js na versão do S3. A versão anterior tentava adivinhar pelo endereço
+  da página e errava em /login.html, deixando a tela sem configuração nenhuma.
+-->
+<script src="{{ url_for('static', filename='config.js') }}"></script>
+
+<style>
+  :root{--cor:#1A365D}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh; display:flex; align-items:center; justify-content:center;
+    font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
+    /* O fundo inteiro veste a cor do perfil — é o que faz a diferença ser
+       visível de longe, inclusive num vídeo. */
+    background:linear-gradient(135deg,
+      color-mix(in srgb, var(--cor) 88%, #000) 0%,
+      var(--cor) 55%,
+      color-mix(in srgb, var(--cor) 72%, #fff) 100%);
+    transition:background .35s ease;
+    padding:24px; color:#2d3748;
+  }
+  .caixa{
+    width:100%; max-width:420px; background:#fff; border-radius:14px;
+    box-shadow:0 24px 60px rgba(0,0,0,.28); padding:40px 36px;
+  }
+  .marca{display:flex;align-items:center;gap:12px;margin-bottom:28px}
+  .marca .icone{
+    width:46px;height:46px;border-radius:10px;background:#c53030;color:#fff;
+    display:grid;place-items:center;font-size:24px;font-weight:800;
+  }
+  .marca strong{display:block;font-size:19px;letter-spacing:.5px}
+  .marca span{font-size:11px;color:#718096;letter-spacing:2px}
+  h1{font-size:20px;margin-bottom:4px}
+  .sub{font-size:13px;color:#718096;margin-bottom:24px}
+  label{display:block;font-size:12px;font-weight:700;color:#4a5568;
+        margin:14px 0 6px;letter-spacing:.4px}
+  input{
+    width:100%;padding:12px 14px;border:1px solid #cbd5e0;border-radius:8px;
+    font-size:15px;transition:.15s;
+  }
+  input:focus{outline:none;border-color:#2b6cb0;box-shadow:0 0 0 3px rgba(43,108,176,.15)}
+  button{
+    width:100%;margin-top:22px;padding:13px;border:0;border-radius:8px;
+    background:#2b6cb0;color:#fff;font-size:15px;font-weight:700;cursor:pointer;
+  }
+  button:hover{background:#2c5282}
+  button:disabled{background:#a0aec0;cursor:not-allowed}
+  /* ---- seletor de perfil -------------------------------------------- */
+  .perfis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+  .perfil-btn{
+    border:2px solid #e2e8f0;background:#fff;border-radius:10px;
+    padding:14px 6px;cursor:pointer;font-family:inherit;
+    font-size:13.5px;font-weight:700;color:#718096;
+    transition:border-color .15s,background .15s,color .15s,transform .1s;
+  }
+  .perfil-btn:hover{border-color:#cbd5e0;background:#f7fafc}
+  .perfil-btn[aria-pressed="true"]{
+    border-color:var(--cor);background:var(--cor);color:#fff;
+    transform:translateY(-1px);
+    box-shadow:0 4px 12px color-mix(in srgb, var(--cor) 35%, transparent);
+  }
+  .perfil-titulo{
+    font-size:11px;letter-spacing:.08em;color:#718096;font-weight:700;
+    margin:0 0 8px;text-transform:uppercase
+  }
+  .perfil-descricao{
+    font-size:12.5px;color:var(--cor);font-weight:600;text-align:center;
+    margin:0 0 20px;min-height:17px;line-height:1.35
+  }
+
+  /* A tela inteira veste a cor do perfil: marca, botão e foco dos campos. */
+  .caixa{border-top:5px solid var(--cor)}
+  .icone{background:var(--cor) !important}
+  #botao{background:var(--cor) !important}
+  #botao:hover{filter:brightness(1.08)}
+  input:focus{border-color:var(--cor) !important;
+    box-shadow:0 0 0 3px color-mix(in srgb, var(--cor) 18%, transparent) !important}
+  .aviso{
+    margin-top:16px;padding:12px 14px;border-radius:8px;font-size:13px;display:none;
+  }
+  .aviso.erro{display:block;background:#fff5f5;color:#742a2a;border:1px solid #feb2b2}
+  .aviso.ok{display:block;background:#f0fff4;color:#22543d;border:1px solid #9ae6b4}
+  .aviso.info{display:block;background:#ebf8ff;color:#2a4365;border:1px solid #90cdf4}
+  .rodape{margin-top:24px;font-size:11px;color:#a0aec0;text-align:center;line-height:1.7}
+  .modo{
+    margin-top:18px;padding:10px;border-top:1px dashed #e2e8f0;
+    font-size:12px;color:#718096;text-align:center
+  }
+  .modo a{color:#2b6cb0;cursor:pointer;text-decoration:underline}
+</style>
+</head>
+<body>
+
+<div class="caixa">
+  <div class="marca">
+    <div class="icone">S</div>
+    <div><strong>SOMPO</strong><span>SEGUROS</span></div>
+  </div>
+
+  <h1>Monitoramento Agrícola</h1>
+  <p class="sub">Acesse com as credenciais fornecidas pela seguradora.</p>
+
+  <p class="perfil-titulo">Entrar como</p>
+  <div class="perfis">
+    <button type="button" class="perfil-btn" data-perfil="ADMIN"
+            aria-pressed="true">Seguradora</button>
+    <button type="button" class="perfil-btn" data-perfil="CLIENTE"
+            aria-pressed="false">Segurado</button>
+    <button type="button" class="perfil-btn" data-perfil="OPERADOR"
+            aria-pressed="false">Operador</button>
+  </div>
+  <p class="perfil-descricao" id="perfilDescricao"></p>
+
+  <form id="form">
+    <label for="email">E-MAIL</label>
+    <input id="email" type="email" autocomplete="username" required
+           placeholder="seu.email@sompo.com.br">
+
+    <label for="senha">SENHA</label>
+    <input id="senha" type="password" autocomplete="current-password" required
+           placeholder="••••••••">
+
+    <div id="blocoNovaSenha" style="display:none">
+      <label for="novaSenha">NOVA SENHA</label>
+      <input id="novaSenha" type="password" autocomplete="new-password"
+             placeholder="mín. 8 caracteres, 1 maiúscula e 1 número">
+    </div>
+
+    <button id="botao" type="submit">Entrar</button>
+  </form>
+
+  <div id="aviso" class="aviso"></div>
+
+  <div class="modo" id="modo"></div>
+
+  <p class="rodape">
+    Projeto acadêmico — Tropa de Elite<br>
+    <span id="rodapeAuth">dados IoT via ESP32</span>
+    · <a id="linkTrocar" style="cursor:pointer;color:#718096">trocar minha senha</a>
+  </p>
+</div>
+
+<script>
+(function () {
+  const cfg = window.SOMPO || {};
+  const form = document.getElementById("form");
+  const botao = document.getElementById("botao");
+  const aviso = document.getElementById("aviso");
+  const blocoNova = document.getElementById("blocoNovaSenha");
+  const modo = document.getElementById("modo");
+  let sessaoDesafio = null;   // guardada quando o Cognito pede nova senha
+
+  const modoAuth = cfg.MODO_AUTH || (cfg.COGNITO_CLIENT_ID ? "cognito" : "proprio");
+  const temCognito = !!(cfg.COGNITO_CLIENT_ID && cfg.COGNITO_REGION);
+  const baseAuth = cfg.API_BASE || "";          // "" = mesma origem (Flask)
+  const temProprio = !!(cfg.API_BASE || cfg.MODO === "flask");
+  const configurado = modoAuth === "cognito" ? temCognito : temProprio;
+  const destino = cfg.MODO === "nuvem" ? "index.html" : "/";
+
+  modo.innerHTML = configurado
+    ? (modoAuth === "cognito"
+        ? `Autenticando em <strong>Cognito · ${cfg.COGNITO_REGION}</strong>`
+        : `Autenticando na <strong>API do projeto</strong> (sem Cognito)`)
+    : `Autenticação ainda não configurada — <a id="pular">entrar em modo demonstração</a>`;
+
+  const pular = document.getElementById("pular");
+  if (pular) pular.onclick = () => {
+    localStorage.setItem("sompo_token", "demo");
+    localStorage.setItem("sompo_usuario", "demonstração");
+    localStorage.setItem("sompo_perfil", perfilEscolhido);
+    localStorage.setItem("sompo_perfil_escolhido", perfilEscolhido);
+    location.href = destino;
+  };
+
+  function mostrar(texto, tipo) {
+    aviso.className = "aviso " + tipo;
+    aviso.innerHTML = texto;
+  }
+
+  /* ---------------------------------------------------------------------
+     Seletor de perfil.
+
+     Cada perfil tem usuário próprio, cor própria e um conjunto próprio de
+     telas. O botão aqui é o PEDIDO; quem decide é a Lambda de autenticação,
+     que só concede um perfil igual ou menor que o do cadastro do usuário.
+     Por isso a seguradora consegue entrar como operador para demonstrar,
+     mas o operador não consegue o contrário.
+     --------------------------------------------------------------------- */
+  const CATALOGO = {
+    ADMIN: {
+      cor: "#1A365D",
+      descricao: "Carteira, sinistros, cadastros e análise de risco",
+      email: "seguradora@sompo.com.br"
+    },
+    CLIENTE: {
+      cor: "#9C4221",
+      descricao: "A frota, os sinistros e os relatórios da minha fazenda",
+      email: "segurado@fazenda.com.br"
+    },
+    OPERADOR: {
+      cor: "#276749",
+      descricao: "Alertas e risco da máquina que estou operando",
+      email: "operador@fazenda.com.br"
+    }
+  };
+
+  const botoesPerfil = Array.from(document.querySelectorAll(".perfil-btn"));
+  const campoEmail = document.getElementById("email");
+  const descricao = document.getElementById("perfilDescricao");
+  let perfilEscolhido = "ADMIN";
+  try {
+    const salvo = localStorage.getItem("sompo_perfil_escolhido");
+    if (salvo && CATALOGO[salvo]) perfilEscolhido = salvo;
+  } catch (e) {}
+
+  function pintarPerfil(trocarEmail) {
+    const cfg = CATALOGO[perfilEscolhido];
+    document.documentElement.style.setProperty("--cor", cfg.cor);
+    if (descricao) descricao.textContent = cfg.descricao;
+    botoesPerfil.forEach(b => b.setAttribute("aria-pressed",
+      String(b.dataset.perfil === perfilEscolhido)));
+
+    // Só troca o e-mail se o campo estiver vazio ou com o e-mail de outro
+    // perfil — assim não apagamos algo que a pessoa digitou na mão.
+    if (campoEmail && trocarEmail !== false) {
+      const atual = campoEmail.value.trim().toLowerCase();
+      const doCatalogo = Object.values(CATALOGO).map(c => c.email);
+      if (!atual || doCatalogo.includes(atual)) campoEmail.value = cfg.email;
+    }
+  }
+
+  botoesPerfil.forEach(b => b.addEventListener("click", () => {
+    perfilEscolhido = b.dataset.perfil;
+    pintarPerfil(true);
+  }));
+  pintarPerfil(true);
+
+  /* Se chegamos aqui por causa de um 401, diz isso em vez de deixar a pessoa
+     achando que digitou algo errado. */
+  try {
+    if (localStorage.getItem("sompo_motivo_saida") === "expirou") {
+      localStorage.removeItem("sompo_motivo_saida");
+      mostrar("Sua sessão expirou. Entre novamente para continuar.", "info");
+    }
+  } catch (e) {}
+
+  async function cognito(alvo, corpo) {
+    const r = await fetch(`https://cognito-idp.${cfg.COGNITO_REGION}.amazonaws.com/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-amz-json-1.1",
+        "X-Amz-Target": "AWSCognitoIdentityProviderService." + alvo
+      },
+      body: JSON.stringify(corpo)
+    });
+    const dados = await r.json();
+    if (!r.ok) throw dados;
+    return dados;
+  }
+
+  function entrar(token, email, validadeSegundos, refresh, perfilConcedido) {
+    localStorage.setItem("sompo_token", token);
+    localStorage.setItem("sompo_refresh", refresh || "");
+    localStorage.setItem("sompo_usuario", email);
+    localStorage.setItem("sompo_expira", Date.now() + (validadeSegundos || 3600) * 1000);
+    // o que vale é o perfil que o SERVIDOR concedeu, não o que foi pedido
+    const efetivo = (perfilConcedido || perfilEscolhido || "ADMIN").toUpperCase();
+    localStorage.setItem("sompo_perfil", efetivo);
+    localStorage.setItem("sompo_perfil_escolhido", perfilEscolhido);
+    mostrar("Acesso liberado. Abrindo o dashboard...", "ok");
+    setTimeout(() => location.href = destino, 600);
+  }
+
+  // ---- modo "proprio": Lambda sompo-auth ---------------------------------
+  async function loginProprio(email, senha, nova) {
+    const rota = nova ? "/auth/trocar-senha" : "/auth/login";
+    const corpo = nova ? { email, senha, nova_senha: nova }
+                       : { email, senha, perfil_sessao: perfilEscolhido };
+    let r;
+    try {
+      r = await fetch(baseAuth + rota, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(corpo)
+      });
+    } catch (redeCaiu) {
+      // nem chegou na API: rede, DNS, CORS
+      throw { __semApi: true, message: "não consegui alcançar a API" };
+    }
+    // 5xx aqui quase sempre é a Lambda fora do ar (Learner Lab encerrado),
+    // não senha errada. Senha errada volta 401.
+    if (r.status >= 500) {
+      throw { __semApi: true, message: "a API respondeu HTTP " + r.status };
+    }
+    let dados = {};
+    try { dados = await r.json(); } catch (e) { dados = {}; }
+    if (!r.ok) throw { __type: "Proprio", message: dados.erro || ("HTTP " + r.status) };
+    if (nova) {                       // trocou a senha: entra com a nova
+      return loginProprio(email, nova, null);
+    }
+    entrar(dados.token, email, dados.validade_segundos, null,
+           (dados.usuario || {}).perfil);
+  }
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const email = document.getElementById("email").value.trim();
+    const senha = document.getElementById("senha").value;
+    const nova = document.getElementById("novaSenha").value;
+
+    if (!configurado) {
+      mostrar(modoAuth === "cognito"
+        ? "Preencha COGNITO_REGION e COGNITO_CLIENT_ID em <code>config.js</code>."
+        : "Preencha API_BASE em <code>config.js</code> com a URL da sua API.", "info");
+      return;
+    }
+
+    botao.disabled = true;
+    botao.textContent = "Entrando...";
+    try {
+      if (modoAuth === "proprio") {
+        await loginProprio(email, senha, blocoNova.style.display === "block" ? nova : null);
+        return;
+      }
+
+      if (sessaoDesafio) {
+        // segundo passo: usuário criado pelo admin precisa trocar a senha
+        const r = await cognito("RespondToAuthChallenge", {
+          ClientId: cfg.COGNITO_CLIENT_ID,
+          ChallengeName: "NEW_PASSWORD_REQUIRED",
+          Session: sessaoDesafio,
+          ChallengeResponses: { USERNAME: email, NEW_PASSWORD: nova }
+        });
+        entrar(r.AuthenticationResult.IdToken, email,
+               r.AuthenticationResult.ExpiresIn, r.AuthenticationResult.RefreshToken);
+        return;
+      }
+
+      const r = await cognito("InitiateAuth", {
+        AuthFlow: "USER_PASSWORD_AUTH",
+        ClientId: cfg.COGNITO_CLIENT_ID,
+        AuthParameters: { USERNAME: email, PASSWORD: senha }
+      });
+
+      if (r.ChallengeName === "NEW_PASSWORD_REQUIRED") {
+        sessaoDesafio = r.Session;
+        blocoNova.style.display = "block";
+        mostrar("Primeiro acesso: defina uma nova senha e clique em Entrar de novo.", "info");
+        botao.textContent = "Definir senha e entrar";
+        botao.disabled = false;
+        return;
+      }
+      entrar(r.AuthenticationResult.IdToken, email,
+             r.AuthenticationResult.ExpiresIn, r.AuthenticationResult.RefreshToken);
+
+    } catch (erro) {
+      const tipo = (erro && erro.__type) || "";
+      const mensagens = {
+        NotAuthorizedException: "E-mail ou senha incorretos.",
+        UserNotFoundException: "Usuário não cadastrado.",
+        UserNotConfirmedException: "Usuário ainda não confirmado no Cognito.",
+        InvalidPasswordException: "A nova senha não atende à política (8+ caracteres, 1 maiúscula, 1 número).",
+        PasswordResetRequiredException: "É necessário redefinir a senha pelo console do Cognito.",
+        InvalidParameterException: "Fluxo USER_PASSWORD_AUTH não habilitado no App Client.",
+        Proprio: erro.message
+      };
+      if (erro && erro.__semApi) {
+        // A API não está no ar. Em vez de travar a apresentação, oferecemos a
+        // entrada em modo demonstração — de forma EXPLÍCITA, nunca automática,
+        // e com a tarja vermelha avisando em todas as telas depois.
+        mostrar("A API não está respondendo (" + erro.message + "). "
+              + "Isso costuma ser o Learner Lab encerrado. "
+              + "<a id=\"semApi\" style=\"color:inherit;text-decoration:underline;cursor:pointer\">"
+              + "Entrar em modo demonstração</a> — os números serão de exemplo.", "erro");
+        const lk = document.getElementById("semApi");
+        if (lk) lk.onclick = () => {
+          localStorage.setItem("sompo_token", "demo");
+          localStorage.setItem("sompo_usuario", "demonstração");
+          localStorage.setItem("sompo_perfil", perfilEscolhido);
+          localStorage.setItem("sompo_perfil_escolhido", perfilEscolhido);
+          location.href = destino;
+        };
+        console.error(erro);
+        return;
+      }
+      const chave = Object.keys(mensagens).find(k => tipo.includes(k));
+      mostrar(mensagens[chave] || ("Falha no login: " + (erro.message || tipo || "erro de rede")), "erro");
+      console.error(erro);
+    } finally {
+      botao.disabled = false;
+      if (!sessaoDesafio) botao.textContent = "Entrar";
+    }
+  };
+
+  const linkTrocar = document.getElementById("linkTrocar");
+  if (linkTrocar) linkTrocar.onclick = () => {
+    blocoNova.style.display = "block";
+    botao.textContent = "Trocar senha e entrar";
+    mostrar("Informe a senha atual acima e a nova senha abaixo.", "info");
+  };
+  document.getElementById("rodapeAuth").textContent =
+    (modoAuth === "cognito" ? "Autenticação por Amazon Cognito" : "Autenticação própria (JWT)")
+    + " · dados IoT via ESP32";
+
+  // já logado? vai direto
+  const t = localStorage.getItem("sompo_token");
+  const exp = Number(localStorage.getItem("sompo_expira") || 0);
+  if (t && (t === "demo" || Date.now() < exp)) {
+    mostrar("Sessão ativa encontrada. Redirecionando...", "ok");
+    setTimeout(() => location.href = destino, 400);
+  }
+})();
+</script>
+</body>
+</html>

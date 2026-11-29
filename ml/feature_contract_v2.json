@@ -1,0 +1,28 @@
+{
+  "versao": "3.0.0",
+  "modelo": "sompo_logreg_sinistro_v2",
+  "origem": "ml/treinar_modelo_v2_sinistro.py — alvo sinistro (falha mecânica OU tombamento OU colisão). O bloco de falha mecânica é o do notebook, importado sem alteração.",
+  "features": [
+    "temperatura_c",
+    "umidade_pct",
+    "indice_poeira",
+    "vibracao_magnitude",
+    "inclinacao_graus",
+    "obstaculo_detectado"
+  ],
+  "descricao": {
+    "temperatura_c": "DHT22, graus Celsius — direto do ESP32",
+    "umidade_pct": "DHT22, umidade relativa 0-100 — direto do ESP32",
+    "indice_poeira": "DERIVADO: clip(120 - 1.3 * umidade_pct, 0, 100) — o kit não tem sensor de particulado",
+    "vibracao_magnitude": "m/s², pico de uma janela de 200 ms do MPU6050. 9,80665 = repouso teórico; esta bancada lê ~10,83 parada",
+    "inclinacao_graus": "graus a partir do plano, acos(|az| / magnitude) no MPU6050 — direto do ESP32",
+    "obstaculo_detectado": "0/1 do módulo IR: 1 = algo a menos de ~40 cm"
+  },
+  "alvo": "sinistro (0/1) — falha mecânica OU tombamento OU colisão",
+  "limiar": 0.5,
+  "faixas": {
+    "BAIXO": "< 40",
+    "MEDIO": "40 a 69",
+    "ALTO": ">= 70"
+  }
+}

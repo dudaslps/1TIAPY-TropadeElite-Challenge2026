@@ -1,0 +1,218 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  SOMPO Challenge - Tropa de Elite - versao AWS ACADEMY / LEARNER LAB.
+
+  Diferencas em relacao ao template.yaml (conta pessoal):
+    1. Todas as Lambdas usam a LabRole (o Lab nao deixa criar IAM role) e
+       por isso NAO ha blocos Policies - com Role fixa o SAM nao pode anexar
+       politicas, e a LabRole ja tem acesso amplo.
+       O Role fica repetido em cada funcao de proposito: o bloco Globals do
+       SAM so aceita uma lista fixa de propriedades, e Role nao esta nela -
+       colocar ali derruba o build com InvalidSamDocumentException.
+    2. NAO ha Cognito (o Lab normalmente nao libera): entra a Lambda
+       sompo-auth, que guarda os usuarios no proprio DynamoDB e emite um JWT
+       HS256. A sompo-api valida esse token dentro dela mesma, entao nao ha
+       authorizer no API Gateway.
+    3. NAO cria bucket S3 aqui. Politica de bucket publico as vezes e negada
+       no Lab e derrubaria a pilha inteira em rollback. Use criar_site_s3.sh,
+       que falha sozinho sem levar o resto junto.
+
+  Deploy:  ./deploy-learnerlab.sh
+
+Parameters:
+  IngestApiKey:
+    Type: String
+    NoEcho: true
+    Default: troque-esta-chave
+    Description: Chave compartilhada com o ESP32 (header x-api-key)
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    Description: Segredo usado para assinar os tokens de login (min. 24 caracteres)
+    MinLength: 24
+  AdminKey:
+    Type: String
+    NoEcho: true
+    Description: Chave para criar usuarios via POST /auth/criar
+    MinLength: 12
+  DbHost:
+    Type: String
+    Default: ''
+    Description: Endpoint do RDS. Vazio = roda so com DynamoDB.
+  DbUser:
+    Type: String
+    Default: postgres
+  DbPassword:
+    Type: String
+    NoEcho: true
+    Default: ''
+  DbName:
+    Type: String
+    Default: sompo
+
+Conditions:
+  TemRds: !Not [!Equals [!Ref DbHost, '']]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    Timeout: 20
+    MemorySize: 512
+    Environment:
+      Variables:
+        TABELA: !Ref TabelaTelemetria
+        DB_HOST: !Ref DbHost
+        DB_USER: !Ref DbUser
+        DB_PASSWORD: !Ref DbPassword
+        DB_NAME: !Ref DbName
+
+Resources:
+
+  TabelaTelemetria:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${AWS::StackName}-telemetria'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - {AttributeName: pk,     AttributeType: S}
+        - {AttributeName: sk,     AttributeType: S}
+        - {AttributeName: gsi1pk, AttributeType: S}
+        - {AttributeName: gsi1sk, AttributeType: S}
+      KeySchema:
+        - {AttributeName: pk, KeyType: HASH}
+        - {AttributeName: sk, KeyType: RANGE}
+      GlobalSecondaryIndexes:
+        - IndexName: gsi1
+          KeySchema:
+            - {AttributeName: gsi1pk, KeyType: HASH}
+            - {AttributeName: gsi1sk, KeyType: RANGE}
+          Projection: {ProjectionType: ALL}
+      TimeToLiveSpecification:
+        AttributeName: expira_em
+        Enabled: true
+
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: $default
+      CorsConfiguration:
+        AllowOrigins: ['*']
+        AllowHeaders: [content-type, authorization, x-api-key, x-admin-key]
+        AllowMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+      # sem Auth: quem valida o JWT e a propria sompo-api
+
+  FuncaoAuth:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-auth'
+      CodeUri: lambda_auth/
+      Handler: app.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      Timeout: 15
+      MemorySize: 512
+      Environment:
+        Variables:
+          JWT_SECRET: !Ref JwtSecret
+          ADMIN_KEY: !Ref AdminKey
+          JWT_VALIDADE_HORAS: '24'
+      Events:
+        Auth:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /auth/{proxy+}
+            Method: ANY
+
+  FuncaoMl:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-ml'
+      CodeUri: lambda_ml/
+      Handler: app.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      Timeout: 15
+      MemorySize: 1024
+      Environment:
+        Variables:
+          MODELO_JSON: modelo_export.json
+
+  FuncaoIngest:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-ingest'
+      CodeUri: lambda_ingest/
+      Handler: app.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      Timeout: 10
+      Environment:
+        Variables:
+          INGEST_API_KEY: !Ref IngestApiKey
+          TTL_DIAS: '30'
+          ML_FUNCTION: !Ref FuncaoMl
+          RDS_DIRETO: '0'
+      Events:
+        Ingest:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /ingest
+            Method: POST
+
+  FuncaoApi:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-api'
+      CodeUri: lambda_api/
+      Handler: app.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      Timeout: 25
+      Environment:
+        Variables:
+          ML_FUNCTION: !Ref FuncaoMl
+          MODELO_JSON: modelo_export.json
+          JWT_SECRET: !Ref JwtSecret     # setado => a Lambda valida o token
+          JWT_VALIDADE_HORAS: '24'
+      Events:
+        Protegida:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref Api
+            Path: /api/{proxy+}
+            Method: ANY
+
+  FuncaoEtl:
+    Type: AWS::Serverless::Function
+    Condition: TemRds
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-etl'
+      CodeUri: lambda_etl/
+      Handler: app.handler
+      Role: !Sub 'arn:aws:iam::${AWS::AccountId}:role/LabRole'
+      Timeout: 120
+      Environment:
+        Variables:
+          JANELA_MIN: '10'
+          FAZENDAS: '1,2'
+      Events:
+        ACada5Min:
+          Type: Schedule
+          Properties:
+            Schedule: rate(5 minutes)
+            Name: !Sub '${AWS::StackName}-etl-5min'
+
+Outputs:
+  ApiUrl:
+    Description: Base da API - vai em API_BASE (Flask e web/config.js)
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com'
+  UrlIngest:
+    Description: Cole no #define AWS_URL do firmware e no .env do gateway
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com/ingest'
+  UrlLogin:
+    Description: Endpoint de login usado pela tela login.html
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com/auth/login'
+  TabelaDynamo:
+    Value: !Ref TabelaTelemetria
+  Regiao:
+    Value: !Ref AWS::Region

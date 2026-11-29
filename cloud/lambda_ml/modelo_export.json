@@ -1,0 +1,71 @@
+{
+  "versao": "sompo_logreg_sinistro_v2",
+  "origem": "ml/treinar_modelo_v2_sinistro.py — alvo sinistro (falha mecânica OU tombamento OU colisão). O bloco de falha mecânica é o do notebook, importado sem alteração.",
+  "substitui": "colab_logreg_falha_mecanica_v1",
+  "features": [
+    "temperatura_c",
+    "umidade_pct",
+    "indice_poeira",
+    "vibracao_magnitude",
+    "inclinacao_graus",
+    "obstaculo_detectado"
+  ],
+  "medianas": [
+    28.3,
+    53.2,
+    51.4,
+    9.88,
+    8.3,
+    0.0
+  ],
+  "medias": [
+    28.386437500000003,
+    52.64891250000001,
+    51.5697375,
+    10.8312425,
+    9.945775,
+    0.117375
+  ],
+  "desvios": [
+    7.784032522323744,
+    24.444783161593882,
+    31.31522465879965,
+    2.532073716579703,
+    7.10495264934081,
+    0.32186660183218757
+  ],
+  "coeficientes": [
+    0.32171985765471917,
+    -0.020284914901267895,
+    0.24386765187525117,
+    0.5211449720177292,
+    0.805676478047284,
+    0.5343961189703935
+  ],
+  "intercepto": -0.2326239408594864,
+  "C": 0.1,
+  "limiar": 0.5,
+  "auc_cv": 0.7773,
+  "auc_holdout": 0.8045,
+  "recall": 0.7045,
+  "precision": 0.5174,
+  "taxa_base_sinistro": 0.2644,
+  "derivacoes": {
+    "indice_poeira": "clip(120 - 1.3 * umidade_pct, 0, 100)",
+    "vibracao_magnitude": "pico da magnitude do MPU6050 numa janela de 200 ms, em m/s² (9,80665 = repouso teórico)",
+    "inclinacao_graus": "acos(|az| / magnitude), 0° = plano",
+    "obstaculo_detectado": "módulo IR: 1 = algo a menos de ~40 cm"
+  },
+  "aviso": "Base 100% sintética. Os pesos das causas tombamento e colisão são suposições de domínio, não estimativas sobre sinistros reais. O AUC mede se o modelo recupera a regra geradora, não acurácia no mundo.",
+  "ablacao_4_features": {
+    "features": [
+      "temperatura_c",
+      "umidade_pct",
+      "indice_poeira",
+      "vibracao_magnitude"
+    ],
+    "auc_cv": 0.6324,
+    "auc_holdout": 0.6457,
+    "recall": 0.5272
+  }
+}

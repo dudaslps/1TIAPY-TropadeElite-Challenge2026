@@ -1,0 +1,4 @@
+# A Lambda de ML nao precisa de nada: o modelo portatil roda em Python puro.
+# Se for usar o caminho joblib, descomente as duas linhas abaixo E use a layer.
+# scikit-learn==1.5.2
+# joblib==1.4.2
