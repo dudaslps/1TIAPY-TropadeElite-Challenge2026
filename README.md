@@ -194,19 +194,3 @@ python simulador_esp32.py --url $URL --api-key $CHAVE --cenario tombamento
 ```
 
 ---
-
-## Roteiro sugerido para a apresentação (5 min)
-
-1. **Login** no site do S3 — sem nenhum backend rodando na sua máquina.
-2. **Dashboard** com o selo cinza ("demonstração"): ninguém mandou dado ainda.
-3. Ligar o **ESP32** (ou o simulador). Em 10 s o selo vira **verde** e os
-   números começam a se mexer.
-4. **Girar o potenciômetro** até a inclinação passar de 25°.
-   O LED vermelho acende e o buzzer toca — a resposta veio da nuvem.
-5. Aba **Previsão de Sinistros**: aquele trator pula para ALTO, e a tabela
-   mostra que quem pesou foi `vibracao_magnitude` — exatamente o fator de maior
-   peso (0,25) na geração do dataset do notebook.
-6. Aba **Relatórios** → **Exportar CSV**: o relatório da seguradora sai com a
-   telemetria real do que acabou de acontecer.
-7. Fechar contando a arquitetura: por que Dynamo na entrada e RDS no histórico,
-   e por que o `/ingest` usa chave de device e o dashboard usa Cognito.
