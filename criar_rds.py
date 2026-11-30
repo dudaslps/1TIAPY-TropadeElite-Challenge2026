@@ -103,7 +103,7 @@ def main():
             print("    (a instância já existia — seguindo)")
         elif "AccessDenied" in err or "not authorized" in err:
             print("\n[X] O laboratório não deixou criar banco de dados.\n")
-            print("    Duas saídas, as duas defensáveis na apresentação:\n")
+            print("    Duas saídas, as duas válidas para o projeto:\n")
             print("    1) Postgres no seu computador, com Docker:")
             print("       docker run -e POSTGRES_PASSWORD=sompo -p 5432:5432 -d postgres:16")
             print("       e aplique o mesmo cloud/sql/01_schema.sql\n")

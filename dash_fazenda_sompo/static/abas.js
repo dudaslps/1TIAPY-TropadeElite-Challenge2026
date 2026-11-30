@@ -135,7 +135,7 @@
             if (nome && !P.podeVer(nome)) menu.style.display = "none";
         });
 
-        // Identidade na barra lateral: é o que deixa óbvio, no vídeo, que são
+        // Identidade na barra lateral: é o que deixa óbvio, mesmo de relance, que são
         // visões diferentes do mesmo sistema.
         const area = document.querySelector(".user-area");
         if (area) {

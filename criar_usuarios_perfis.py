@@ -3,7 +3,7 @@ Cria de uma vez os TRÊS usuários da demonstração, um por perfil.
 
     python criar_usuarios_perfis.py
 
-Por que três e não um: na apresentação, cada perfil precisa ter login e senha
+Por que três e não um: cada perfil precisa ter login e senha
 próprios. Entrar com o mesmo usuário e só trocar um botão enfraquece o
 argumento — com usuários separados, a separação de acesso fica evidente.
 
@@ -73,7 +73,7 @@ def main():
         print("não bate com a que está publicada. Rode  python deploy_aws.py.")
         return 1
 
-    print("\nGuarde estas credenciais — são as da apresentação:\n")
+    print("\nGuarde estas credenciais:\n")
     print(f"   {'PERFIL':12s} {'E-MAIL':28s} SENHA")
     for email, nome, perfil, senha in USUARIOS:
         rotulo = {"ADMIN": "Seguradora", "CLIENTE": "Segurado",

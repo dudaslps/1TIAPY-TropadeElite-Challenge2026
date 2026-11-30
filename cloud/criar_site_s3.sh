@@ -43,7 +43,7 @@ else
   echo "   PLANO B — funciona igual e continua sem Python:"
   echo "   abra o arquivo web/login.html direto no navegador (duplo clique)."
   echo "   A API tem CORS liberado para qualquer origem, entao o login e o"
-  echo "   dashboard funcionam a partir do arquivo local. Para a apresentacao,"
+  echo "   dashboard funcionam a partir do arquivo local. Na prática,"
   echo "   e indistinguivel — a unica diferenca e a barra de endereco."
   echo
   echo "   PLANO C — sirva a pasta web/ por qualquer host estatico gratuito"

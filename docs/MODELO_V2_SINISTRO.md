@@ -1,6 +1,6 @@
 # Modelo v2 — por que inclinação e obstáculo passaram a contar
 
-Este arquivo é a defesa técnica da mudança. Serve para responder banca.
+Este arquivo é a defesa técnica da mudança. Serve para documentar a decisão.
 
 ---
 
@@ -101,7 +101,7 @@ O que precisa ser dito junto, e está escrito dentro do próprio
 Isso vale igual para a v1. Dizer isso antes de perguntarem é mais forte do que
 ser perguntado.
 
-## Se a banca apertar
+## Perguntas difíceis
 
 **"Você não escolheu os pesos para a demonstração funcionar?"**
 Os pesos saem das três premissas acima, que são anteriores à demonstração e

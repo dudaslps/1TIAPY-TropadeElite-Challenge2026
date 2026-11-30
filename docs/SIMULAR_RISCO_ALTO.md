@@ -1,9 +1,9 @@
-# Como fazer o risco subir na banca — só com o notebook e o ESP
+# Como reproduzir cenários de risco alto — só com o notebook e o ESP
 
 Com o **modelo v2**, inclinar a placa e passar a mão na frente do sensor
 mudam o score. Não precisa de secador, de lâmpada, nem de nada além do que
-cabe na mesa. A defesa técnica da mudança está em `docs/MODELO_V2_SINISTRO.md`;
-aqui é só o roteiro.
+cabe na mesa. A justificativa técnica da mudança está em
+`docs/MODELO_V2_SINISTRO.md`; aqui está só o procedimento.
 
 ---
 
@@ -27,12 +27,12 @@ você devolve a placa para a mesa. Essa última parte é a mais convincente: o
 número não é um contador que só cresce, ele acompanha o estado real.
 
 Um aviso de calibragem: 25° fica entre 68% e 73% dependendo de quanto a placa
-está vibrando — ou seja, em cima da fronteira dos 70%. **Para a banca, levante
-até uns 35–40°**, onde o score passa de 90% e não há dúvida na tela.
+está vibrando — ou seja, em cima da fronteira dos 70%. **Levante até uns
+35–40°**, onde o score passa de 90% e não há dúvida na tela.
 
 ---
 
-## O roteiro de 60 segundos
+## A sequência de 60 segundos
 
 1. **Comece com a placa parada e plana sobre a mesa.** Abra a tela de Previsão
    de Sinistros. Mostre o card em **17% BAIXO** e leia os fatores embaixo:
@@ -61,9 +61,9 @@ até uns 35–40°**, onde o score passa de 90% e não há dúvida na tela.
 
 7. **Devolva tudo para a mesa e atualize uma última vez: volta para 17%.**
 
-O passo 4 e o passo 7 juntos são o que prova que a IA está consumindo dado
-novo durante a apresentação, e não repetindo valor guardado. Vale mais que o
-número em si.
+O passo 4 e o passo 7 juntos são o que prova que o modelo está consumindo dado
+novo a cada leitura, e não repetindo valor guardado. Vale mais que o número em
+si.
 
 ---
 
@@ -99,15 +99,15 @@ valores e o modelo responde na hora. Não é leitura ao vivo do hardware, e voc�
 deve dizer isso — mas prova que o modelo consome as seis variáveis.
 
 **O caminho do calor continua existindo** e é independente dos dois sensores:
-ar quente e seco (40 °C com 25% de umidade) leva o score a ALTO sozinho. Na
-banca é impraticável sem secador, mas serve se você gravar vídeo em casa.
+ar quente e seco (40 °C com 25% de umidade) leva o score a ALTO sozinho, mas
+exige uma fonte de calor — é o caminho menos prático dos três.
 
 ---
 
-## Antes de sair de casa
+## Antes de rodar fora do ambiente local
 
-A mudança está no modelo e nas Lambdas, não no firmware. Para que a banca veja
-o comportamento novo **no site publicado**, é preciso republicar:
+A mudança está no modelo e nas Lambdas, não no firmware. Para que o
+comportamento novo apareça **no site publicado**, é preciso republicar:
 
 ```
 python configurar_aws.py     # credenciais do Learner Lab do dia

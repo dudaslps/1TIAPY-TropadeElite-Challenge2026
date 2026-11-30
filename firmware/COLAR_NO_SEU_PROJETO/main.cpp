@@ -62,7 +62,7 @@
 //     O core 3.x do Arduino-ESP32 imprime
 //        E (xxxxx) ledc: ledc_get_duty(745): LEDC is not initialized
 //     quando noTone() tenta ler o duty de um canal que tone() ja liberou. E
-//     cosmetico — o buzzer funciona — mas suja a saida da apresentacao. Aqui
+//     cosmetico — o buzzer funciona — mas suja a saida do monitor serial. Aqui
 //     o canal e anexado UMA vez no boot e o silencio vira ledcWriteTone(0).
 //
 //  8. LINHA DE BASE DA ACELERACAO MEDIDA NO BOOT.

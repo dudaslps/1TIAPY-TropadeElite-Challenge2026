@@ -3,7 +3,7 @@ COLAR_NO_SEU_PROJETO / main.cpp
 
 Este arquivo e o plano B para gravar a placa.
 
-E o MESMO firmware 3.1 da pasta ../src/esp32_sompo.ino, so convertido de .ino
+E o MESMO firmware 3.2.1 da pasta ../src/esp32_sompo.ino, so convertido de .ino
 para .cpp. Serve para colar dentro de um projeto PlatformIO que ja compila na
 sua maquina -- o esp32_SOMPO_fisico, por exemplo -- sem precisar abrir pasta
 nova nem brigar com configuracao.

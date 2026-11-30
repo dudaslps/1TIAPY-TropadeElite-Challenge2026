@@ -97,7 +97,7 @@ curl -X POST "$API/auth/login" -H "content-type: application/json" \
   -d '{"email":"duda@sompo.com.br","senha":"Sompo@2026"}'
 ```
 
-Crie um usuário por integrante do grupo — fica bom na apresentação e o token
+Crie um usuário por integrante do grupo — fica mais realista e o token
 carrega o perfil (`ADMIN`, `ANALISTA`, `OPERADOR`, `CLIENTE`).
 
 A senha é guardada como **PBKDF2-HMAC-SHA256, 200.000 iterações, salt de 16
@@ -118,7 +118,7 @@ cd cloud && ./criar_site_s3.sh
 Se o Lab bloquear política de bucket público, o script **não quebra nada** —
 ele te diz e oferece o plano B: abrir `web/login.html` direto no navegador.
 A API tem CORS liberado, então o login e o dashboard funcionam a partir do
-arquivo local, e continua **sem Python nenhum rodando**. Para a banca é
+arquivo local, e continua **sem Python nenhum rodando**. Na prática é
 indistinguível; a única diferença é a barra de endereço.
 
 ---
@@ -131,8 +131,7 @@ O Lab costuma permitir `db.t3.micro`. Tente:
 cd cloud && SENHA='SuaSenhaForte123!' CLASSE=db.t3.micro ./criar_rds.sh
 ```
 
-Se der `AccessDenied`, você tem duas saídas — as duas defensáveis na
-apresentação:
+Se der `AccessDenied`, você tem duas saídas — as duas válidas para o projeto:
 
 - **Postgres local.** `docker run -e POSTGRES_PASSWORD=sompo -p 5432:5432 -d postgres:16`,
   aplique `sql/01_schema.sql` e `sql/02_seed.sql`, e aponte o Flask para ele.
@@ -169,7 +168,7 @@ O Learner Lab **apaga tudo** quando o crédito termina. Guarde:
 
 - os Outputs do CloudFormation, num arquivo de texto dentro do projeto;
 - um `pg_dump` do RDS, se usou;
-- o vídeo/prints do fluxo rodando ponta a ponta.
+- prints do fluxo rodando ponta a ponta.
 
 E deixe anotado no README que a região era `us-east-1` — voltar e procurar em
 outra região é o erro mais comum na retomada.

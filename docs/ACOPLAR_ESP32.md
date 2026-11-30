@@ -54,7 +54,7 @@ Gire o potenciômetro até passar de ~55% do curso (inclinação > 25°):
 ```
 
 e o **LED vermelho acende + o buzzer toca**, porque `aplicarResposta()` leu a
-resposta da nuvem. Esse é o momento de mostrar na apresentação: o dado sobe,
+resposta da nuvem. Esse é o ciclo completo: o dado sobe,
 o modelo avalia, e a decisão volta para o hardware em menos de um segundo.
 
 No dashboard, o card do `ESP32-TE-01` na aba **Previsão de Sinistros** muda de

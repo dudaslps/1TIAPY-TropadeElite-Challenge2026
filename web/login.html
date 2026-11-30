@@ -40,7 +40,7 @@
     min-height:100vh; display:flex; align-items:center; justify-content:center;
     font-family:system-ui,-apple-system,'Segoe UI',sans-serif;
     /* O fundo inteiro veste a cor do perfil — é o que faz a diferença ser
-       visível de longe, inclusive num vídeo. */
+       visível de longe, inclusive em projeção. */
     background:linear-gradient(135deg,
       color-mix(in srgb, var(--cor) 88%, #000) 0%,
       var(--cor) 55%,
@@ -394,7 +394,7 @@
         Proprio: erro.message
       };
       if (erro && erro.__semApi) {
-        // A API não está no ar. Em vez de travar a apresentação, oferecemos a
+        // A API não está no ar. Em vez de travar a demonstração, oferecemos a
         // entrada em modo demonstração — de forma EXPLÍCITA, nunca automática,
         // e com a tarja vermelha avisando em todas as telas depois.
         mostrar("A API não está respondendo (" + erro.message + "). "

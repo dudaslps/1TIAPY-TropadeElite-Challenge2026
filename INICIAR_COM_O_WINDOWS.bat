@@ -5,7 +5,7 @@ title SOMPO - Iniciar junto com o Windows
 rem ===========================================================================
 rem  Coloca (ou tira) o LIGAR_DEMO.bat na pasta de inicializacao do Windows.
 rem  Com isso, o gateway sobe sozinho quando voce liga o notebook e no dia da
-rem  apresentacao nao ha passo nenhum a fazer.
+rem  demonstracao nao ha passo nenhum a fazer.
 rem ===========================================================================
 
 cd /d "%~dp0"

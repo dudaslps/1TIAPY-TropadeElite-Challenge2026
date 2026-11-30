@@ -108,7 +108,7 @@ No fim ele imprime uma tabela. **Anote estes 4 valores:**
 | `ClientId` | `COGNITO_CLIENT_ID` (nos dois lugares acima) |
 | `SiteUrl` | endereço do dashboard hospedado |
 
-### 2B. Caminho pelo Console (para entender / para o vídeo)
+### 2B. Caminho pelo Console (para entender o que o template cria)
 
 O que o template cria, na ordem em que você faria à mão:
 

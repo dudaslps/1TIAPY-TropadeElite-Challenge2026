@@ -185,12 +185,10 @@ python criar_rds.py --senha "SuaSenhaForte123!"
 # regerar o modelo do notebook depois de mexer nele
 python ml/reproduzir_modelo_colab.py
 
-# gerar carga para a apresentação (popula o histórico rapidinho)
+# gerar carga de exemplo (popula o histórico rapidinho)
 cd gateway && python simulador_esp32.py --url $URL --api-key $CHAVE \
     --n 300 --intervalo 0 --cenario aleatorio
 
 # forçar um cenário crítico ao vivo
 python simulador_esp32.py --url $URL --api-key $CHAVE --cenario tombamento
 ```
-
----

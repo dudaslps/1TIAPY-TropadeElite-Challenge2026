@@ -467,8 +467,7 @@ Se preferir sem perguntas:
 ```
 
 Perfis disponíveis: `ADMIN`, `ANALISTA`, `OPERADOR`, `CLIENTE`. O perfil vai
-dentro do token, então dá para mostrar na apresentação que o sistema distingue
-quem é quem.
+dentro do token, então o sistema distingue quem é quem.
 
 Para conferir depois se um login funciona:
 
@@ -513,7 +512,7 @@ seu computador** — o site está na Amazon.
 > não quebra: ele abre para você o arquivo `web/login.html` direto no
 > navegador. O login e o dashboard funcionam exatamente igual, com a API na
 > nuvem, e continua sem Python rodando. A única diferença é o endereço na
-> barra — na apresentação ninguém nota.
+> barra — na prática ninguém nota.
 >
 > Se quiser um endereço de verdade mesmo assim: arraste a pasta `web/` inteira
 > para o Netlify Drop (app.netlify.com/drop). É só HTML, CSS e JS.
@@ -574,9 +573,9 @@ e a leitura aparecer no painel do gateway, em `http://SEU-IP:8080/painel`.
 Esses dois são **regra determinística**, decidida na placa em milissegundos,
 sem depender de rede. E, desde o **modelo v2**, as duas também são variáveis do
 modelo: inclinar a bancada leva a tela de Previsão de Sinistros de ~17% para
-73% em 25° e 94% em 40°, e a mão na frente do IR leva a ~51%. O roteiro de
-demonstração está em `docs/SIMULAR_RISCO_ALTO.md` e a defesa técnica da
-mudança em `docs/MODELO_V2_SINISTRO.md`.
+73% em 25° e 94% em 40°, e a mão na frente do IR leva a ~51%. O procedimento
+para reproduzir esses cenários está em `docs/SIMULAR_RISCO_ALTO.md` e a
+justificativa técnica da mudança em `docs/MODELO_V2_SINISTRO.md`.
 
 ---
 
@@ -610,7 +609,7 @@ DynamoDB para o Postgres.
 
 ---
 
-# PASSO 11 — No dia da apresentação
+# PASSO 11 — Rodando a demonstração completa
 
 Ordem sugerida, 5 minutos:
 
@@ -670,7 +669,7 @@ são paradas.
 "ligados" ou "desligados" — ficam publicados e respondendo. Você abre o
 dashboard de qualquer lugar, inclusive do celular, com o lab encerrado.
 
-> **Confirme isso antes de depender na apresentação:** encerre o lab, espere um
+> **Confirme isso antes de depender do site publicado:** encerre o lab, espere um
 > minuto e abra o site no celular, **fora do wi-fi de casa**. Se abrir, está
 > comprovado. Se não abrir, seu plano B é abrir o `web/login.html` local, que
 > funciona igual.
@@ -763,7 +762,7 @@ IP muda** quando você troca de rede. Para liberar de novo:
 ```
 (ele reaproveita a instância existente e só reabre a porta)
 
-## Antes de cada apresentação
+## Antes de cada demonstração
 
 ### O que o site publicado precisa — e o que não precisa
 
@@ -787,8 +786,7 @@ português.
 
 ### A rede de segurança
 
-Se a API cair mesmo assim — lab encerrado, crédito esgotado, wi-fi ruim na
-banca — o site **não mostra mais tela de erro**. Ele cai sozinho para dados de
+Se a API cair mesmo assim — lab encerrado, crédito esgotado, wi-fi instável — o site **não mostra mais tela de erro**. Ele cai sozinho para dados de
 demonstração congelados e acende uma tarja vermelha no topo:
 
 > MODO DEMONSTRAÇÃO — a API não respondeu, então os números abaixo são dados
@@ -805,7 +803,7 @@ Na tela de login, se a API não responder, aparece um link
 automático — e depois dele a tarja fica visível em todas as telas.
 
 Isso é rede de segurança, não plano A. Com a tarja vermelha na tela você
-**tem que avisar a banca** que aqueles números são de exemplo. A honestidade é
+**tem que avisar quem está assistindo** que aqueles números são de exemplo. A honestidade é
 o que torna aceitável ter o plano B.
 
 ### Checklist, na ordem
@@ -843,7 +841,7 @@ Se for usar o ESP32 real, ligue-o **uns 2 minutos antes** e deixe-o parado na
 mesa: a calibração do zero do acelerômetro acontece no boot e precisa da
 bancada imóvel.
 
-**Precisa rodar Python na hora da apresentação?**
+**Precisa rodar Python na hora da demonstração?**
 
 | O que você quer mostrar | Precisa de Python? |
 |---|---|
@@ -878,7 +876,7 @@ A tela de login tem três botões antes do e-mail: **Seguradora**, **Segurado** 
 e-mail daquele perfil — basta digitar a senha.
 
 Cada perfil tem **usuário e senha próprios**. Isso é de propósito: entrar com
-o mesmo login e só trocar um botão enfraquece o argumento na apresentação.
+o mesmo login e só trocar um botão enfraquece a separação entre os perfis.
 
 | Perfil | Cor | E-mail | Senha | Telas |
 |---|---|---|---|---|
@@ -1025,14 +1023,14 @@ Para eliminar esse risco de vez existe o caminho alternativo: trocar o firmware
 para `MODO_AWS`, em que o ESP32 fala **direto com a API da AWS**, sem gateway e
 sem IP nenhum envolvido. Nessa versão o `AWS_URL` já está corrigido (faltava o
 `/ingest` no fim, o que fazia esse modo falhar silenciosamente). O custo de usar
-esse modo é perder, no vídeo, o painel do gateway e a fila offline — que são
+esse modo é perder o painel do gateway e a fila offline — que são
 dois bons argumentos do projeto. Por isso ele fica como plano B, não como
 padrão.
 
 ## Vale confirmar antes
 
 Encerre o Learner Lab, espere um minuto e abra o site do celular, **fora do
-wi-fi de casa**. Se abrir, está provado que a apresentação não depende de
+wi-fi de casa**. Se abrir, está provado que a demonstração não depende de
 laboratório ligado nem de credencial.
 
 ---
@@ -1314,7 +1312,7 @@ Para apagar tudo e não gastar crédito à toa:
 ```
 
 O laboratório apaga sozinho quando o crédito acaba. Antes disso, **guarde**:
-a tabela de endereços do Passo 6, um print do dashboard funcionando e o vídeo
-da apresentação.
+a tabela de endereços do Passo 6, um print do dashboard funcionando e uma gravação
+do fluxo completo.
 
 E lembre: o **Passo 3 continua funcionando para sempre**, sem AWS nenhuma.

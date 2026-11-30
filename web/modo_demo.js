@@ -3,8 +3,8 @@
 
    PROBLEMA QUE ISTO RESOLVE
    O site estático no S3 fica no ar sempre, mas os números vêm da API na AWS.
-   Se a API não responder — Learner Lab encerrado, stack fora do ar, rede ruim
-   na banca — todas as telas ficavam num cartão de erro. Numa apresentação ao
+   Se a API não responder — Learner Lab encerrado, stack fora do ar, rede
+   instável — todas as telas ficavam num cartão de erro. Numa demonstração ao
    vivo isso é o pior resultado possível.
 
    O QUE ELE FAZ

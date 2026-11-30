@@ -52,7 +52,7 @@ def plano_b(motivo):
     print(f"     {caminho}\n")
     print(" O login e o dashboard funcionam exatamente igual, com a API na")
     print(" nuvem, e continua sem Python nenhum rodando. A única diferença é")
-    print(" o endereço na barra — na apresentação ninguém nota.\n")
+    print(" o endereço na barra — na prática ninguém nota.\n")
     print(" Outra opção: jogue a pasta web/ inteira no Netlify Drop ou no")
     print(" GitHub Pages. É só HTML, CSS e JS, não precisa de servidor.")
     print("=" * 68)

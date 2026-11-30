@@ -1,7 +1,7 @@
 # Subir o firmware para o ESP32 — e o que fazer quando dá erro
 
-Este arquivo existe por causa de dois erros reais que apareceram na véspera da
-apresentação. Os dois estão resolvidos; o passo a passo abaixo é o caminho curto.
+Este arquivo documenta dois erros reais que apareceram ao gravar a placa.
+Os dois estão resolvidos; o passo a passo abaixo é o caminho curto.
 
 ---
 
@@ -90,11 +90,11 @@ conforme a placa.
 
 ## Plano B: colar no projeto que já funciona
 
-Você já tem um projeto que compila — o `esp32_SOMPO_fisico`. Se na hora da
-apresentação algo travar, não brigue com pasta nova: use o que já funciona.
+Se você já tem um projeto que compila — por exemplo o `esp32_SOMPO_fisico` —
+e algo travar na pasta nova, use o que já funciona.
 
 Dentro de `firmware/COLAR_NO_SEU_PROJETO/` tem o arquivo **`main.cpp`**. É o
-mesmo firmware 3.1, só convertido de `.ino` para `.cpp`.
+mesmo firmware 3.2.1, só convertido de `.ino` para `.cpp`.
 
 1. Abra o seu projeto `esp32_SOMPO_fisico` no VS Code.
 2. Abra o `src/main.cpp` dele.
